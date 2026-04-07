@@ -128,6 +128,11 @@
   <ItemGroup>
     <ClCompile Include="..\..\..\OPENGL\glad\src\glad.c" />
     <ClCompile Include="ConsoleApplication1.cpp" />
+    <ClCompile Include="errorReporting.cpp" />
+    <ClCompile Include="MyPerfectShaders.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="errorReporting.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
