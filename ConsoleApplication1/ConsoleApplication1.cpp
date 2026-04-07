@@ -2,135 +2,145 @@
 #include <GLFW/glfw3.h>
 #include <iostream>
 
-using namespace std;
-
-const char* vertexShaderSource = "#version 330 core\n" //непонятная хуйня с шейдерами которую я просто скопировал, потому что так сказал мастер в уроке
-"layout (location = 0) in vec3 aPos;\n"
-"void main()\n"
-"{\n"
-"   gl_Position = vec4(aPos.x, aPos.y, aPos.z, 1.0);\n"
+const char* vertexShaderSource = "#version 330 core\n"
+"layout (location = 0) in vec2 aPos;\n"
+"void main() {\n"
+"   gl_Position = vec4(aPos, 0.0, 1.0);\n"
 "}\0";
-//Fragment Shader source code
+
 const char* fragmentShaderSource = "#version 330 core\n"
 "out vec4 FragColor;\n"
-"void main()\n"
-"{\n"
-"   FragColor = vec4(0.8f, 0.3f, 0.02f, 1.0f);\n"
-"}\n\0";
+"void main() {\n"
+"   FragColor = vec4(1.0, 0.5, 0.2, 1.0);\n"
+"}\0";
 
 
 int main() {
-
-    glfwInit(); //инициализация
-
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3); // подсказка для glfw какую версию мы используем( Например 3.3 . Чтобы это указать в мажорной версии указываем 3(первая цифра) а в минорной тоже(вторая цифра после точки в версии)
+    glfwInit();
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
-    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE); //профиль opengl
+    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-    float vertises[] = { //передаем координаты вершин
-        -0.5f, -0.5f, 0.0f,
-        0.5f, -0.5f, 0.0f,
-        0.0f, 0.5f, 0.0f,
-    };
 
-   GLFWwindow* window =  glfwCreateWindow(800, 800, "First Window", NULL, NULL); // создаем окно с параметрами 
+    
+    
 
-    if (window == NULL) // если окно не смогло открыться
-    {
-        cout << "Error: can not create a window" << endl;
-        glfwTerminate(); //убиваем окно и возвращаем ошибку
+    GLFWwindow* window = glfwCreateWindow(800, 600, "Test", nullptr, nullptr);
+    if (!window) {
+        std::cerr << "Window creation failed" << std::endl;
+        glfwTerminate();
         return -1;
     }
 
-    glfwMakeContextCurrent(window); // показываем какое конкретно окно будем эксплуатировать
+    glfwMakeContextCurrent(window);
 
-    gladLoadGL(); //подгружаем функции opengl
+    if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
+        std::cerr << "GLAD init failed" << std::endl;
+        return -1;
+    }
 
-    glViewport(0,0, 800,800); // говорим opengl где ему рендерить 
+    glViewport(0, 0, 800, 600);
+    
+    GLfloat verts[] = {
 
-    unsigned int vertexShader = glCreateShader(GL_VERTEX_SHADER); //делаем пустой шейдер для точек(вертексов)
-    glShaderSource(vertexShader, 1, &vertexShaderSource, NULL); /*заполняем наш, созданный строкой ранее,
-    пустой шейдер тем что писал
-    ось в самом верху(та непонятная хуйня), потом аргументы функции:
-    1)vertexShader - наш новый шейдер, в который надо запхать нужный код из непонятной хуйни
-    2) 1- число строк кода ( там сверху на самом деле всего одна строка кода разбитая через \n) и именно это говно
-    мы пихаем в наш шейдер
-    3) ссылка на это говно которое надо впихнуть
-    4) длинна строки, если NULL, то оно само определеит длинну*/ 
-    glCompileShader(vertexShader); // переводит мой шейдер, на язык, который понимает видюха (машинный код)
+       /*
+       
+       
+       
+       
+        0.0f, 0.0f,
+        1.0f, 1.0f,
+        -1.0f, 1.0f,
 
-    unsigned int fragmentShader = glCreateShader(GL_FRAGMENT_SHADER); /*то же что и выше, только теперь 
-    фрагментный шейдер ( тот который нужен чтобы цвет отрисовывать)*/
+
+
+        0.0f, 0.0f,
+        -1.0f, -1.0f,
+        1.0f, -1.0f,
+        
+        0.0f, 0.0f,
+        1.0f, -1.0f,
+        1.0f, 1.0f,
+       
+       треугольники
+       
+       */
+        
+        -0.5f,  0.5f,
+        -0.5f, -0.5f,
+         0.5f, -0.5f,
+       
+         0.5f, -0.5f,
+         0.5f,  0.5f,
+        -0.5f,  0.5f,
+
+
+    };
+
+    /*Объект массива вершин.Нужен ровно для того же, для чего нужен буфер вершин : для того, чтобы хранить данные.
+    Только не про сами вершини и их координаты, а про то, как их читать. Дальше будут настройки этого:
+     glEnableVertexAttribArray(0);
+      glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 0, 0);
+      вот именно это и хранится в ВАО
+    */
+    GLuint VAO;
+
+    glGenVertexArrays(1, &VAO);
+    glBindVertexArray(VAO);
+
+    //Вертекс шейдер - маленькая программа, которая нужна чтобы понять где рисовать пиксели на экране (точки и т.д. в нужных координатах)
+    
+    GLuint vertexShader = glCreateShader(GL_VERTEX_SHADER);
+    glShaderSource(vertexShader, 1, &vertexShaderSource, NULL);
+    glCompileShader(vertexShader);
+
+    //фрагмент шейдер - такая же маленькая программа, которая определяет цвета 
+
+    GLuint fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
     glShaderSource(fragmentShader, 1, &fragmentShaderSource, NULL);
     glCompileShader(fragmentShader);
 
 
-    unsigned int shaderProgram = glCreateProgram(); // делеаем шейдерную программу (готовая прога для того чтобы скормить ее видеокарте. Пока пустая.
-    glAttachShader(shaderProgram, vertexShader);// крепим на нашу программу скомпилированный в машинный код вертекс шейдер
-    glAttachShader(shaderProgram, fragmentShader); // то же, но фрагмент шейдерп
+    // Программа - это то, что объединяет шейдеры 
+    GLuint program = glCreateProgram();
 
-    glLinkProgram(shaderProgram);// генерирует блять мать его финальный код и кидает его на видюху, АЛЛЕЛУЯ
+    glAttachShader(program, vertexShader);
+    glAttachShader(program, fragmentShader);
 
-    glDeleteShader(vertexShader); // убираем шейдеры, потому что они уже вшиты в программу и больше не нужны( они остануться там где должны быть)
+    //склеиваем два наших шейдера перед этим присоединив их
+    glLinkProgram(program);
+
+    glDeleteShader(vertexShader);
     glDeleteShader(fragmentShader);
 
 
-    /*Теперь нам надо передать данные с ЦП, на видеокарту, для этого будем использовать буфферы
-    но не передний и задний, как раньше делали для смены цвета*/
+    GLuint megaGigaBufferIDOfMine; // так это просто блять айдишник буфера оказывается. Типо для того чтобы сгенерить буфер с таким айдишником
 
-    unsigned int VAO,VBO; //Vertex Buffer Object
+    //Буфер это штука, с помощью которой на видюху данные отправляются. Такой контейнер с данными по типу абстрактной переменной
 
-
-    glGenVertexArrays(1, &VAO);
-
-
-
-
-    glGenBuffers(1, &VBO); // создаем буфер, но пока в нем нет ничего
+    glGenBuffers(1, &megaGigaBufferIDOfMine);
+    glBindBuffer(GL_ARRAY_BUFFER, megaGigaBufferIDOfMine); //тут происходит привязка. Просто привязка. Как камешек к воздушному шарику привязать так и мы привязали наш созданный буфер с id megaGigaBufferIDOfMine к GL_ARRAY_BUFFER
     
-    glBindVertexArray(VAO);
-
-    glBindBuffer(GL_ARRAY_BUFFER, VBO); //привязываем наш созданный буфер. Буквально говорим, что все дальнейшие команды, которые будут для типа GL_ARRAY_BUFFER относится к нашему буферу VBO
-
-    glBufferData(GL_ARRAY_BUFFER, sizeof(vertises), vertises, GL_STATIC_DRAW);//Добавляем данные наших вершин в буффер. GL_STATIC_DRAW означает что мы будем использовать это всё для отрисовки чего-то на экране
-
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
-
-    glEnableVertexAttribArray(0);
-
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
-    glBindVertexArray(0);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(verts), verts, GL_STATIC_DRAW); // Что же тут происходит? По факту просто заполняем буфер который привязан к нашему шарику (GL_ARRAY_BUFFER) заполняем наше единственный буфер megaGigaBufferIDOfMine. OpenGL такой в этой функции спрашивает: в какой буфер ты хочешь чтобы я кинул данные? И я ему отвечаю : тот который привязан к GL_ARRAY_BUFFER. Потом он спрашивает, сколько данных послать на видеокарту? Потом спрашивает какие данные надо дать. Потом спрашивает как это дело использовать. На что я отвечаю что ты можешь закинуть их очень далеко в глубокий удаленный уголок моей видеокарты, записать их разок, но потом быстро считывать.
+    
+    glEnableVertexAttribArray(0); // включаем атрибут позиции для наших вертексов. Говорю "Включи мне обработку данных которые я поместил в буфер"
+    // теперь нам надо описать данные которые мы добавили. 
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 0, 0); // 0 - вершинный шейдер(а именно канал по которому данные будут отправляться из буфера в шейдер), 2 - количество флоатов на точку, дальше тип массива, не нормализованный, дальше пока не важно
 
 
+    while (!glfwWindowShouldClose(window)) {
 
 
-    glClearColor(0.07f, 0.13f, 0.17f, 1.0f); // подготавливаем смену цвета в окне на другой. Просто подготавливаем задний буфер указывая ему цвет
-
-    glClear(GL_COLOR_BUFFER_BIT); // я так понимаю что тут мы очищаем буфер цветовой задний чтобы дальше его поменять 
-
-    glfwSwapBuffers(window); // меняем буферы чтобы цвет показался
-
-    while (!glfwWindowShouldClose(window)) // Пока окно не должно быть закрыто
-    {
-        glClearColor(0.07f, 0.13f, 0.17f, 1.0f);
+        glClearColor(0.0f, 0.0f, 1.0f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT);
-        glUseProgram(shaderProgram);
         glBindVertexArray(VAO);
-        glDrawArrays(GL_TRIANGLES, 0, 3);
+
+        //говорим чтобы использовали нашу программу для отрисовки
+        glUseProgram(program);
+        glDrawArrays(GL_TRIANGLES, 0, 6);        
+        glfwPollEvents();
         glfwSwapBuffers(window);
-        glfwPollEvents(); /* это функция, 
-        которая опрашивает и обрабатывает все события, накопившиеся у окна с 
-        момента последнего вызова.Без неё твоё окно "зависнет": не будет реагировать на нажатия клавиш,
-        движение мыши, кнопку закрытия — вообще ни на что.
-        
-        */  
     }
-
-
-
-    glDeleteBuffers(1, &VBO);
-    glDeleteVertexArrays(1, &VAO);
-    glDeleteProgram(shaderProgram);
 
     glfwDestroyWindow(window);
     glfwTerminate();
